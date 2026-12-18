@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>UNPLAN App-Prototyp</title>
+<meta name="claude:search" content="Interaktiver Klick-Prototyp der Reise-App UNPLAN für Freundesgruppen, als iPhone-artige Web-App. Man tippt sich durch Trip-Voting und Buchung, Blindtrip-Enthüllung, eine abhakbare Packliste mit Versicherung, eine Gruppenkasse zum Ausgaben-Teilen, Live-Reisehinweise mit Alternativen und ein Recap-Video mit Musik. Bunte Kacheln in Lime, Lavendel, Pink, Hellblau und Orange auf cremefarbenem Grund.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--page:light-dark(#efe9dc,#121212);--pageink:light-dark(#151515,#f3efe6);--ink:#151515;--app:#F7F2E8;--card:#fff;--mut:#6b6b6b;--line:#e6e0d4;--lime:#D9F94B;--lav:#B6A1FF;--pink:#FF80BC;--blue:#8DD8F9;--org:#FF945E;--ease:cubic-bezier(.2,.8,.2,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--page);color:var(--pageink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+svg{width:1em;height:1em;flex:none}
+button:focus-visible,input:focus-visible{outline:3px solid #6c4dff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.stage{height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(24px,5vw,72px);padding:20px}
+.intro{max-width:340px}
+.intro h1{font-size:48px;line-height:1.02;margin:0 0 14px;letter-spacing:-.02em;font-weight:800}
+.intro p{margin:0 0 12px;font-size:16px}
+.intro small{display:block;color:light-dark(#6b6b6b,#a9a59c);font-size:13px;margin-top:18px}
+.reset{margin-top:10px;padding:11px 18px;border-radius:99px;background:var(--pageink);color:var(--page);font-weight:600;font-size:15px;min-height:44px}
+.dev{position:relative;flex:none}
+.phone{position:absolute;top:0;left:0;width:390px;height:844px;transform-origin:0 0;border-radius:58px;background:#151515;padding:12px;box-shadow:0 0 0 2px #3a3a3d,0 0 0 4px #1b1b1d,0 30px 60px -12px rgba(0,0,0,.45),0 18px 30px -18px rgba(0,0,0,.5)}
+.scrn{position:relative;width:100%;height:100%;border-radius:46px;overflow:hidden;background:var(--app);color:var(--ink);isolation:isolate}
+.island{position:absolute;top:11px;left:50%;width:120px;height:35px;margin-left:-60px;border-radius:20px;background:#000;z-index:30}
+.sb{position:absolute;top:0;left:0;right:0;height:50px;display:flex;align-items:center;justify-content:space-between;padding:4px 30px 0 46px;font-weight:600;font-size:16px;z-index:29;pointer-events:none;color:var(--ink);transition:color .3s}
+.sb span:last-child{display:flex;gap:6px;font-size:17px}
+.hi{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--ink);z-index:29;pointer-events:none;transition:background .3s}
+.darkbar .sb{color:#fff}.darkbar .hi{background:#fff}
+@media (max-width:540px){
+  body{background:var(--app)}
+  .stage{padding:0;display:block}.intro{display:none}
+  .dev{width:100%!important;height:100%!important}
+  .phone{position:static;width:100%;height:100%;transform:none!important;border-radius:0;padding:0;box-shadow:none;background:var(--app)}
+  .scrn{border-radius:0}.island,.sb,.hi{display:none}
+}
+</style>
+<div class="stage">
+  <aside class="intro">
+    <h1>UNPLAN.</h1>
+    <p>Klick-Prototyp der App. Tippe dich durch Voting, Buchung, Blindtrip, Packliste, Gruppenkasse, Live-Status und Recap.</p>
+    <p>Am besten auf dem Handy öffnen, dann läuft die App im Vollbild.</p>
+    <button class="reset" id="reset" type="button">Demo zurücksetzen</button>
+    <small>Alle Inhalte sind Beispieldaten. Fotos: Unsplash. Musik im Recap: eigene Komposition.</small>
+  </aside>
+  <div class="dev" id="dev"><div class="phone" id="phone"><div class="scrn" id="scrn">
+    <div class="island"></div>
+    <div class="sb"><span>9:41</span><span id="sbi"></span></div>
+    <div id="app"></div>
+    <div id="dim"></div><div id="sheet"></div><div id="toast"></div>
+    <div class="hi"></div>
+  </div></div></div>
+</div>
+
+<style>
+#app{position:absolute;inset:0}
+.scr{position:absolute;inset:0;background:var(--app);display:flex;flex-direction:column;transition:transform .42s var(--ease),filter .42s var(--ease);will-change:transform}
+.scr.dark{background:#151515;color:#fff}
+.scr.in-r{transform:translateX(100%)}.scr.in-b{transform:translateY(100%)}
+.scr.under{transform:translateX(-28%);filter:brightness(.9)}
+.body{flex:1;overflow-y:auto;padding:58px 20px 24px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+@media (max-width:540px){.body{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}}
+.foot{padding:12px 20px calc(26px + env(safe-area-inset-bottom,0px))}
+.nb{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:-6px 0 4px}
+.bk{display:flex;align-items:center;gap:2px;font-weight:600;font-size:17px;min-height:44px;padding-right:12px}
+.bk svg{font-size:24px;margin-left:-6px}
+.dark .bk{color:var(--lime)}
+.nr{font-weight:600;font-size:16px;min-height:44px;padding:0 4px}
+.lab{font-size:13px;font-weight:600;color:var(--mut);margin:6px 0 0}
+.dark .lab{color:#cfcfcf}
+h2{font-size:32px;line-height:1.08;margin:2px 0 14px;letter-spacing:-.02em;font-weight:800}
+.dark h2{color:var(--lime)}
+.cta{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:26px;background:#151515;color:#fff;font-weight:700;font-size:17px;transition:transform .12s,opacity .2s}
+.cta:active,.tile:active,.row:active,.card.tap:active{transform:scale(.97)}
+.cta.lime{background:var(--lime);color:#151515}.cta[disabled]{opacity:.45;cursor:default}
+.list{background:var(--card);border-radius:16px;overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 16px;border-top:1px solid var(--line);font-size:16px;width:100%;text-align:left}
+.li:first-child{border-top:0}
+.li svg{font-size:22px;flex:none}
+.li .grow{flex:1}
+.mut{color:var(--mut)}.small{font-size:13px}
+.ic{font-size:24px;line-height:0}
+</style>
+
+<style>
+.av{display:flex;align-items:center;margin:2px 0 18px}
+.av i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px;margin-left:-8px;border:2px solid var(--app)}
+.av i:first-child{margin-left:0}
+.av .meta{margin-left:auto;text-align:right;font-size:13px;font-weight:600;color:var(--mut);line-height:1.3}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{border-radius:22px;padding:16px;min-height:132px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;transition:transform .12s}
+.tile b{display:block;font-size:17px;margin-top:18px}
+.tile small{font-size:13px;opacity:.85}
+.tile.ink{background:#151515;color:#fff}.tile.ink b,.tile.ink .ic{color:var(--lime)}
+.hint{text-align:center;font-size:13px;color:var(--mut);margin:18px 0 0}
+</style>
+
+<style>
+.vote{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:14px}
+.vote .chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;font-weight:700;font-size:13px}
+.trip{display:grid;grid-template-columns:60px 1fr auto;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:10px;margin-bottom:10px;border:2px solid transparent;text-align:left;width:100%;transition:transform .12s,border-color .2s}
+.trip.sel{border-color:#151515}
+.trip img{width:60px;height:60px;border-radius:12px;object-fit:cover;display:block}
+.trip b{font-size:17px}.trip small{display:block;font-size:13px;color:var(--mut)}
+.trip .pr{text-align:right;font-weight:700;font-size:17px}
+.vb{grid-column:2/4;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+.vb .sc{margin-right:auto;font-weight:600}
+.vb button{width:44px;height:36px;border-radius:12px;background:var(--app);display:grid;place-items:center;font-size:20px;color:#151515}
+.vb button.on.p{background:var(--lime)}.vb button.on.m{background:var(--pink)}
+.fav{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--lime);color:#151515;font-size:12px;font-weight:700;vertical-align:2px}
+.hero{position:relative;margin:4px 0 40px}
+.hero img{width:100%;height:170px;object-fit:cover;border-radius:18px;display:block}
+.okc{position:absolute;left:50%;bottom:-30px;width:64px;height:64px;margin-left:-32px;border-radius:50%;background:var(--lime);border:4px solid var(--app);display:grid;place-items:center;font-size:32px;animation:pop .5s var(--ease) .15s both}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+.ctr{text-align:center}
+</style>
+
+<style>
+.q{width:170px;height:170px;border-radius:50%;background:var(--lav);display:grid;place-items:center;margin:16px auto 18px;font-size:96px;font-weight:800;color:#151515}
+.q.go{animation:spin .9s var(--ease) both}
+@keyframes spin{0%{transform:scale(1) rotate(0)}60%{transform:scale(1.15) rotate(300deg)}100%{transform:scale(0) rotate(360deg)}}
+.pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
+.pills span{padding:5px 12px;border-radius:99px;font-weight:700;font-size:13px;color:#151515}
+.dc{background:#2a2a2a;border-radius:16px;padding:14px 16px}
+.dc .lab{color:var(--lime);margin:0 0 4px}
+.rv{animation:rise .6s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+.big{font-size:60px;font-weight:800;color:var(--lime);text-align:center;letter-spacing:-.03em;line-height:1;margin:14px 0 6px}
+.rimg{width:100%;height:220px;object-fit:cover;border-radius:18px;display:block;margin:18px 0 12px}
+.prog{height:8px;border-radius:4px;background:#e3dccd;margin:8px 0 16px;overflow:hidden}
+.prog i{display:block;height:100%;background:#151515;border-radius:4px;transition:width .4s var(--ease)}
+.chk svg{color:#151515}.chk.off svg{color:#b9b2a5}.chk.done .grow{color:var(--mut);text-decoration:line-through}
+.card{border-radius:18px;padding:16px;margin-top:12px;position:relative;transition:transform .12s,background .3s}
+.card .lab{color:#151515;margin:0}
+.card b{display:block;font-size:17px;margin-top:4px}
+.card .ic{position:absolute;right:16px;top:16px}
+.row2{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:13px}
+.sm{padding:8px 14px;border-radius:99px;background:#151515;color:#fff;font-weight:700;font-size:14px;min-height:36px}
+</style>
+
+<style>
+.tot{background:var(--org);border-radius:18px;padding:16px;display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px}
+.tot .n{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.ex .grow small{display:block;font-size:13px;color:var(--mut)}
+.ex b{font-weight:700}
+.bal{background:var(--card);border-radius:16px;padding:14px 16px;margin-top:12px;font-size:15px}
+.bal .lab{margin:0 0 2px}
+#dim{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .3s;z-index:40}
+#dim.on{opacity:1;pointer-events:auto}
+#sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:26px 26px 0 0;padding:10px 20px calc(28px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .42s var(--ease);z-index:41;max-height:86%;overflow-y:auto}
+#sheet.on{transform:none}
+#sheet .grab{width:40px;height:5px;border-radius:3px;background:#d6d1c6;margin:0 auto 10px}
+#sheet h3{font-size:22px;margin:0;font-weight:800}
+.sh{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--app);border:2px solid transparent;border-radius:16px;padding:12px 14px;margin-top:10px}
+.opt.sel{border-color:#151515}
+.opt .grow small{display:block;color:var(--mut);font-size:13px}
+.opt .rd{width:22px;height:22px;border-radius:50%;border:2px solid #b9b2a5;flex:none}
+.opt.sel .rd{border:7px solid #151515}
+.fld{display:block;margin-top:12px;font-size:13px;font-weight:600;color:var(--mut)}
+.fld input{display:block;width:100%;margin-top:6px;font:inherit;font-size:16px;color:#151515;background:var(--app);border:0;border-radius:12px;padding:12px 14px;min-height:48px}
+.payers{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.payers button{min-width:48px;min-height:44px;border-radius:12px;background:var(--app);font-weight:700;color:#151515}
+.payers button.sel{background:#151515;color:#fff}
+#toast{position:absolute;top:58px;left:50%;transform:translate(-50%,-160%);background:#151515;color:#fff;padding:10px 16px;border-radius:99px;font-weight:600;font-size:14px;white-space:nowrap;z-index:50;transition:transform .45s var(--ease);display:flex;gap:8px;align-items:center}
+#toast svg{color:var(--lime);font-size:18px}
+#toast.on{transform:translate(-50%,0)}
+@media (max-width:540px){#toast{top:calc(env(safe-area-inset-top,0px) + 10px)}}
+.rec{position:absolute;inset:0;background:#000}
+.rec video{width:100%;height:100%;object-fit:cover;display:block}
+.rec .x{position:absolute;top:58px;right:16px;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;font-size:24px;z-index:2}
+.rec .snd{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:99px;background:var(--lime);color:#151515;font-weight:700;display:none;gap:8px;align-items:center;z-index:2;min-height:44px}
+.rec .snd.on{display:flex}
+@media (max-width:540px){.rec .x{top:calc(env(safe-area-inset-top,0px) + 12px)}}
+</style>
+
+<script>
+{
+const ICONS = {"plane": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M186.62 464H160a16 16 0 0 1-14.57-22.6l64.46-142.25L113.1 297l-35.3 42.77C71.07 348.23 65.7 352 52 352H34.08a17.66 17.66 0 0 1-14.7-7.06c-2.38-3.21-4.72-8.65-2.44-16.41l19.82-71c.15-.53.33-1.06.53-1.58a.4.4 0 0 0 0-.15 15 15 0 0 1-.53-1.59l-19.84-71.45c-2.15-7.61.2-12.93 2.56-16.06a16.83 16.83 0 0 1 13.6-6.7H52c10.23 0 20.16 4.59 26 12l34.57 42.05 97.32-1.44-64.44-142A16 16 0 0 1 160 48h26.91a25 25 0 0 1 19.35 9.8l125.05 152 57.77-1.52c4.23-.23 15.95-.31 18.66-.31C463 208 496 225.94 496 256c0 9.46-3.78 27-29.07 38.16-14.93 6.6-34.85 9.94-59.21 9.94-2.68 0-14.37-.08-18.66-.31l-57.76-1.54-125.36 152a25 25 0 0 1-19.32 9.75\"></path></svg>", "bag": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"none\" d=\"M336 80H176a16 16 0 0 0-16 16v16h192V96a16 16 0 0 0-16-16\"></path><path d=\"M496 176a64.07 64.07 0 0 0-64-64h-48V96a48.05 48.05 0 0 0-48-48H176a48.05 48.05 0 0 0-48 48v16H80a64.07 64.07 0 0 0-64 64v48h480zm-144-64H160V96a16 16 0 0 1 16-16h160a16 16 0 0 1 16 16zm-16 152a24 24 0 0 1-24 24H200a24 24 0 0 1-24-24v-4a4 4 0 0 0-4-4H16v144a64 64 0 0 0 64 64h352a64 64 0 0 0 64-64V256H340a4 4 0 0 0-4 4z\"></path></svg>", "wallet": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M95.5 104h320a88 88 0 0 1 11.18.71 66 66 0 0 0-77.51-55.56L86 94.08h-.3a66 66 0 0 0-41.07 26.13A87.57 87.57 0 0 1 95.5 104m320 24h-320a64.07 64.07 0 0 0-64 64v192a64.07 64.07 0 0 0 64 64h320a64.07 64.07 0 0 0 64-64V192a64.07 64.07 0 0 0-64-64M368 320a32 32 0 1 1 32-32 32 32 0 0 1-32 32\"></path><path d=\"M32 259.5V160c0-21.67 12-58 53.65-65.87C121 87.5 156 87.5 156 87.5s23 16 4 16-18.5 24.5 0 24.5 0 23.5 0 23.5L85.5 236z\"></path></svg>", "flame": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M394.23 197.56a300.4 300.4 0 0 0-53.37-90C301.2 61.65 249.05 32 208 32a16 16 0 0 0-15.48 20c13.87 53-14.88 97.07-45.31 143.72C122 234.36 96 274.27 96 320c0 88.22 71.78 160 160 160s160-71.78 160-160c0-43.3-7.32-84.49-21.77-122.44m-105.9 221.13C278 429.69 265.05 432 256 432s-22-2.31-32.33-13.31S208 390.24 208 368c0-25.14 8.82-44.28 17.34-62.78 4.95-10.74 10-21.67 13-33.37a8 8 0 0 1 12.49-4.51A126.5 126.5 0 0 1 275 292c18.17 24 29 52.42 29 76 0 22.24-5.42 39.77-15.67 50.69\"></path></svg>", "spark": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M208 512a24.84 24.84 0 0 1-23.34-16l-39.84-103.6a16.06 16.06 0 0 0-9.19-9.19L32 343.34a25 25 0 0 1 0-46.68l103.6-39.84a16.06 16.06 0 0 0 9.19-9.19L184.66 144a25 25 0 0 1 46.68 0l39.84 103.6a16.06 16.06 0 0 0 9.19 9.19l103 39.63a25.49 25.49 0 0 1 16.63 24.1 24.82 24.82 0 0 1-16 22.82l-103.6 39.84a16.06 16.06 0 0 0-9.19 9.19L231.34 496A24.84 24.84 0 0 1 208 512M88 176a14.67 14.67 0 0 1-13.69-9.4l-16.86-43.84a7.28 7.28 0 0 0-4.21-4.21L9.4 101.69a14.67 14.67 0 0 1 0-27.38l43.84-16.86a7.3 7.3 0 0 0 4.21-4.21L74.16 9.79A15 15 0 0 1 86.23.11a14.67 14.67 0 0 1 15.46 9.29l16.86 43.84a7.3 7.3 0 0 0 4.21 4.21l43.84 16.86a14.67 14.67 0 0 1 0 27.38l-43.84 16.86a7.28 7.28 0 0 0-4.21 4.21l-16.86 43.84A14.67 14.67 0 0 1 88 176m312 80a16 16 0 0 1-14.93-10.26l-22.84-59.37a8 8 0 0 0-4.6-4.6l-59.37-22.84a16 16 0 0 1 0-29.86l59.37-22.84a8 8 0 0 0 4.6-4.6l22.67-58.95a16.45 16.45 0 0 1 13.17-10.57 16 16 0 0 1 16.86 10.15l22.84 59.37a8 8 0 0 0 4.6 4.6l59.37 22.84a16 16 0 0 1 0 29.86l-59.37 22.84a8 8 0 0 0-4.6 4.6l-22.84 59.37A16 16 0 0 1 400 256\"></path></svg>", "help": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"none\" stroke-linecap=\"round\" stroke-miterlimit=\"10\" stroke-width=\"40\" d=\"M160 164s1.44-33 33.54-59.46C212.6 88.83 235.49 84.28 256 84c18.73-.23 35.47 2.94 45.48 7.82C318.59 100.2 352 120.6 352 164c0 45.67-29.18 66.37-62.35 89.18S248 298.36 248 324\"></path><circle cx=\"248\" cy=\"399.99\" r=\"32\"></circle></svg>", "back": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"48\" d=\"M328 112 184 256l144 144\"></path></svg>", "check": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M256 48C141.31 48 48 141.31 48 256s93.31 208 208 208 208-93.31 208-208S370.69 48 256 48m108.25 138.29-134.4 160a16 16 0 0 1-12 5.71h-.27a16 16 0 0 1-11.89-5.3l-57.6-64a16 16 0 1 1 23.78-21.4l45.29 50.32 122.59-145.91a16 16 0 0 1 24.5 20.58\"></path></svg>", "open": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"256\" cy=\"256\" r=\"192\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"></circle></svg>", "tick": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" d=\"M416 128 192 384l-96-96\"></path></svg>", "thermo": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M320 287.18V81c0-35.12-27.89-64.42-63-64.95a64.08 64.08 0 0 0-65 64v207.13a8 8 0 0 1-3.18 6.37A113.48 113.48 0 0 0 144 384a112 112 0 0 0 224 0 113.48 113.48 0 0 0-44.82-90.45 8 8 0 0 1-3.18-6.37M254.07 432a48 48 0 0 1-22-89.54 16 16 0 0 0 8-13.84V112.45c0-8.61 6.62-16 15.23-16.43A16 16 0 0 1 272 112v216.58a16.18 16.18 0 0 0 8.15 13.94A48 48 0 0 1 254.07 432\"></path></svg>", "swap": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" d=\"m304 48 112 112-112 112m94.87-112H96m112 304L96 352l112-112m-94 112h302\"></path></svg>", "shield": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M479.07 111.36a16 16 0 0 0-13.15-14.74c-86.5-15.52-122.61-26.74-203.33-63.2a16 16 0 0 0-13.18 0C168.69 69.88 132.58 81.1 46.08 96.62a16 16 0 0 0-13.15 14.74c-3.85 61.11 4.36 118.05 24.43 169.24A349.5 349.5 0 0 0 129 393.11c53.47 56.73 110.24 81.37 121.07 85.73a16 16 0 0 0 12 0c10.83-4.36 67.6-29 121.07-85.73a349.5 349.5 0 0 0 71.5-112.51c20.07-51.19 28.28-108.13 24.43-169.24m-131 75.11-110.8 128a16 16 0 0 1-11.41 5.53h-.66a16 16 0 0 1-11.2-4.57l-49.2-48.2a16 16 0 1 1 22.4-22.86l37 36.29 99.7-115.13a16 16 0 0 1 24.2 20.94z\"></path></svg>", "plus": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" d=\"M256 112v288m144-144H112\"></path></svg>", "minus": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" d=\"M400 256H112\"></path></svg>", "close": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"m289.94 256 95-95A24 24 0 0 0 351 127l-95 95-95-95a24 24 0 0 0-34 34l95 95-95 95a24 24 0 1 0 34 34l95-95 95 95a24 24 0 0 0 34-34z\"></path></svg>", "play": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M133 440a35.37 35.37 0 0 1-17.5-4.67c-12-6.8-19.46-20-19.46-34.33V111c0-14.37 7.46-27.53 19.46-34.33a35.13 35.13 0 0 1 35.77.45l247.85 148.36a36 36 0 0 1 0 61l-247.89 148.4A35.5 35.5 0 0 1 133 440\"></path></svg>", "vol": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M232 416a23.88 23.88 0 0 1-14.2-4.68 8 8 0 0 1-.66-.51L125.76 336H56a24 24 0 0 1-24-24V200a24 24 0 0 1 24-24h69.75l91.37-74.81a8 8 0 0 1 .66-.51A24 24 0 0 1 256 120v272a24 24 0 0 1-24 24m88-80a16 16 0 0 1-14.29-23.19c9.49-18.87 14.3-38 14.3-56.81 0-19.38-4.66-37.94-14.25-56.73a16 16 0 0 1 28.5-14.54C346.19 208.12 352 231.44 352 256c0 23.86-6 47.81-17.7 71.19A16 16 0 0 1 320 336\"></path><path d=\"M368 384a16 16 0 0 1-13.86-24C373.05 327.09 384 299.51 384 256c0-44.17-10.93-71.56-29.82-103.94a16 16 0 0 1 27.64-16.12C402.92 172.11 416 204.81 416 256c0 50.43-13.06 83.29-34.13 120a16 16 0 0 1-13.87 8\"></path><path d=\"M416 432a16 16 0 0 1-13.39-24.74C429.85 365.47 448 323.76 448 256c0-66.5-18.18-108.62-45.49-151.39a16 16 0 1 1 27-17.22C459.81 134.89 480 181.74 480 256c0 64.75-14.66 113.63-50.6 168.74A16 16 0 0 1 416 432\"></path></svg>", "mute": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"none\" stroke-linecap=\"round\" stroke-miterlimit=\"10\" stroke-width=\"32\" d=\"M416 432 64 80\"></path><path d=\"M243.33 98.86a23.89 23.89 0 0 0-25.55 1.82l-.66.51-28.52 23.35a8 8 0 0 0-.59 11.85l54.33 54.33a8 8 0 0 0 13.66-5.66v-64.49a24.51 24.51 0 0 0-12.67-21.71m8 236.43L96.69 180.69A16 16 0 0 0 85.38 176H56a24 24 0 0 0-24 24v112a24 24 0 0 0 24 24h69.76l92 75.31a23.9 23.9 0 0 0 25.87 1.69A24.51 24.51 0 0 0 256 391.45v-44.86a16 16 0 0 0-4.67-11.3M352 256c0-24.56-5.81-47.87-17.75-71.27a16 16 0 1 0-28.5 14.55C315.34 218.06 320 236.62 320 256q0 4-.31 8.13a8 8 0 0 0 2.32 6.25l14.36 14.36a8 8 0 0 0 13.55-4.31A146 146 0 0 0 352 256m64 0c0-51.18-13.08-83.89-34.18-120.06a16 16 0 0 0-27.64 16.12C373.07 184.44 384 211.83 384 256c0 23.83-3.29 42.88-9.37 60.65a8 8 0 0 0 1.9 8.26L389 337.4a8 8 0 0 0 13.13-2.79C411 311.76 416 287.26 416 256\"></path><path d=\"M480 256c0-74.25-20.19-121.11-50.51-168.61a16 16 0 1 0-27 17.22C429.82 147.38 448 189.5 448 256c0 46.19-8.43 80.27-22.43 110.53a8 8 0 0 0 1.59 9l11.92 11.92a8 8 0 0 0 12.92-2.16C471.6 344.9 480 305 480 256\"></path></svg>", "up": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"m472.06 334-144.16-6.13c-4.61-.36-23.9-1.21-23.9-25.87 0-23.81 19.16-25.33 24.14-25.88L472.06 270c12.67.13 23.94 14.43 23.94 32s-11.27 31.87-23.94 32M330.61 202.33 437.35 194C450 194 464 210.68 464 227.88v.33c0 16.32-11.14 29.62-24.88 29.79l-108.45-1.73C304 253 304 236.83 304 229.88c0-22.88 21.8-27.15 26.61-27.55M421.85 480l-89.37-8.93C308 470.14 304 453.82 304 443.59c0-18.38 13.41-24.6 26.67-24.6l91-3c14.54.23 26.32 14.5 26.32 32s-11.67 31.67-26.14 32.01m34.36-71.5-126.4-6.21c-9.39-.63-25.81-3-25.81-26.37 0-12 4.35-25.61 25-27.53l127.19-3.88c13.16.14 23.81 13.49 23.81 31.4s-10.65 32.43-23.79 32.58z\"></path><path fill=\"none\" d=\"M133.55 238.06A15.85 15.85 0 0 1 126 240a15.8 15.8 0 0 0 7.51-1.92zm40.59-69.28.13-.23zc-20.5 35.51-30.36 54.95-33.82 62 3.47-7.07 13.34-26.51 33.82-62\"></path><path d=\"m139.34 232.84 1-2a16.27 16.27 0 0 1-6.77 7.25 16.35 16.35 0 0 0 5.77-5.25\"></path><path d=\"M316.06 52.62C306.63 39.32 291 32 272 32a16 16 0 0 0-14.31 8.84c-3 6.07-15.25 24-28.19 42.91-18 26.33-40.35 59.07-55.23 84.8l-.13.23c-20.48 35.49-30.35 54.93-33.82 62l-1 2a16.35 16.35 0 0 1-5.79 5.22 15.8 15.8 0 0 1-7.53 2h-25.31A84.69 84.69 0 0 0 16 324.69v38.61a84.69 84.69 0 0 0 84.69 84.7h48.79a17.55 17.55 0 0 1 9.58 2.89C182 465.87 225.34 480 272 480c7.45 0 14.19-.14 20.27-.38a8 8 0 0 0 6.2-12.68l-.1-.14C289.8 454.41 288 441 288 432a61.2 61.2 0 0 1 5.19-24.77 17.36 17.36 0 0 0 0-14.05 63.8 63.8 0 0 1 0-50.39 17.32 17.32 0 0 0 0-14 62.15 62.15 0 0 1 0-49.59 18.13 18.13 0 0 0 0-14.68A60.3 60.3 0 0 1 288 239c0-8.2 2-21.3 8-31.19a15.63 15.63 0 0 0 1.14-13.64c-.38-1-.76-2.07-1.13-3.17a24.84 24.84 0 0 1-.86-11.58c3-19.34 9.67-36.29 16.74-54.16 3.08-7.78 6.27-15.82 9.22-24.26 6.14-17.57 4.3-35.2-5.05-48.38\"></path></svg>", "down": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"m39.94 178 144.16 6.12c4.61.36 23.9 1.22 23.9 25.88 0 23.8-19.16 25.33-24.14 25.88L39.94 242C27.27 241.87 16 227.56 16 210s11.27-31.87 23.94-32m141.45 131.66L74.65 318C62 318 48 301.31 48 284.12v-.33c0-16.33 11.14-29.63 24.88-29.79l108.45 1.72C208 259 208 275.16 208 282.12c0 22.88-21.8 27.14-26.61 27.54M90.15 32l89.37 8.93C204 41.86 208 58.18 208 68.4c0 18.39-13.41 24.6-26.67 24.6l-91 3C75.78 95.78 64 81.51 64 64s11.68-31.66 26.15-32m-34.36 71.5 126.4 6.22c9.39.63 25.81 3 25.81 26.36 0 12-4.35 25.62-25 27.53L55.79 167.5C42.65 167.35 32 154 32 136.08s10.65-32.43 23.79-32.58\"></path><path fill=\"none\" d=\"M378.45 273.93A15.84 15.84 0 0 1 386 272a15.9 15.9 0 0 0-7.51 1.91zm-40.59 69.29-.13.22a3 3 0 0 1 .13-.22c20.5-35.51 30.36-55 33.82-62-3.47 7.06-13.34 26.51-33.82 62\"></path><path d=\"m372.66 279.16-1 2a16.3 16.3 0 0 1 6.77-7.26 16.5 16.5 0 0 0-5.77 5.26\"></path><path d=\"M195.94 459.38C205.37 472.67 221 480 240 480a16 16 0 0 0 14.31-8.85c3-6.06 15.25-24 28.19-42.9 18-26.33 40.35-59.08 55.23-84.81l.13-.22c20.48-35.49 30.35-54.94 33.82-62l1-2a16.5 16.5 0 0 1 5.79-5.23A15.9 15.9 0 0 1 386 272h25.32A84.7 84.7 0 0 0 496 187.3v-38.6A84.7 84.7 0 0 0 411.31 64h-48.79a17.46 17.46 0 0 1-9.58-2.89C330 46.13 286.66 32 240 32c-7.45 0-14.19.14-20.27.38a8 8 0 0 0-6.2 12.68l.1.14C222.2 57.59 224 71 224 80a61.2 61.2 0 0 1-5.19 24.77 17.38 17.38 0 0 0 0 14.06 63.8 63.8 0 0 1 0 50.39 17.32 17.32 0 0 0 0 14 62.13 62.13 0 0 1 0 49.58 18.13 18.13 0 0 0 0 14.68A60.4 60.4 0 0 1 224 273c0 8.2-2 21.3-8 31.18a15.66 15.66 0 0 0-1.14 13.65c.38 1 .76 2.06 1.13 3.17a24.8 24.8 0 0 1 .86 11.57c-3 19.35-9.67 36.3-16.74 54.16-3.08 7.78-6.27 15.82-9.22 24.27-6.14 17.56-4.3 35.2 5.05 48.38\"></path></svg>", "wifi": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M346.65 304.3a136 136 0 0 0-180.71 0 21 21 0 1 0 27.91 31.38 94 94 0 0 1 124.89 0 21 21 0 0 0 27.91-31.4z\"></path><path d=\"M256.28 183.7a221.47 221.47 0 0 0-151.8 59.92 21 21 0 1 0 28.68 30.67 180.28 180.28 0 0 1 246.24 0 21 21 0 1 0 28.68-30.67 221.47 221.47 0 0 0-151.8-59.92\"></path><path d=\"M462 175.86a309 309 0 0 0-411.44 0 21 21 0 1 0 28 31.29 267 267 0 0 1 355.43 0 21 21 0 0 0 28-31.31z\"></path><circle cx=\"256.28\" cy=\"393.41\" r=\"32\"></circle></svg>", "batt": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"400\" height=\"224\" x=\"32\" y=\"144\" fill=\"none\" stroke-linecap=\"square\" stroke-miterlimit=\"10\" stroke-width=\"32\" rx=\"45.7\" ry=\"45.7\"></rect><rect width=\"292.63\" height=\"114.14\" x=\"85.69\" y=\"198.93\" stroke-linecap=\"square\" stroke-miterlimit=\"10\" stroke-width=\"32\" rx=\"4\" ry=\"4\"></rect><path fill=\"none\" stroke-linecap=\"round\" stroke-miterlimit=\"10\" stroke-width=\"32\" d=\"M480 218.67v74.66\"></path></svg>", "cell": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M472 432h-48a24 24 0 0 1-24-24V104a24 24 0 0 1 24-24h48a24 24 0 0 1 24 24v304a24 24 0 0 1-24 24m-128 0h-48a24 24 0 0 1-24-24V184a24 24 0 0 1 24-24h48a24 24 0 0 1 24 24v224a24 24 0 0 1-24 24m-128 0h-48a24 24 0 0 1-24-24V248a24 24 0 0 1 24-24h48a24 24 0 0 1 24 24v160a24 24 0 0 1-24 24m-128 0H40a24 24 0 0 1-24-24v-96a24 24 0 0 1 24-24h48a24 24 0 0 1 24 24v96a24 24 0 0 1-24 24\"></path></svg>", "chev": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"48\" d=\"m184 112 144 144-144 144\"></path></svg>", "refresh": "<svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 512 512\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"none\" stroke-linecap=\"round\" stroke-miterlimit=\"10\" stroke-width=\"32\" d=\"M320 146s24.36-12-64-12a160 160 0 1 0 160 160\"></path><path fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" d=\"m256 58 80 80-80 80\"></path></svg>"};
+const ic = (k, cls = "ic") => `<span class="${cls}">${ICONS[k] || ""}</span>`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const eur = n => new Intl.NumberFormat("de-DE", { maximumFractionDigits: 2 }).format(Math.round(n * 100) / 100) + " €";
+
+const PEOPLE = [["Du", "#151515", "#fff"], ["M", "#D9F94B"], ["V", "#FF80BC"], ["A", "#B6A1FF"], ["S", "#8DD8F9"], ["F", "#FF945E"]];
+const TRIPS = [
+  { id: "mallorca", n: "Mallorca", c: "Spanien", p: 850, a: ["Katamaran", "Strand", "Clubs"], v: [2, 0] },
+  { id: "albufeira", n: "Albufeira", c: "Portugal", p: 815, a: ["Surfkurs", "Küstenboot", "Bars"], v: [2, 1] },
+  { id: "split", n: "Split", c: "Kroatien", p: 870, a: ["SUP", "Hvar", "Altstadt"], v: [1, 1] },
+  { id: "neapel", n: "Neapel", c: "Italien", p: 690, a: ["Wasserpark", "Pizza"], v: [0, 3] },
+];
+const ALTS = [["Kajaktour", "Vormittag · 39 € p. P.", "Empfohlen"], ["Tropfsteinhöhle", "Klimatisiert · 18 € p. P."], ["Strandtag mit Schatten", "Kostenlos"]];
+const fresh = () => ({
+  plus: null, minus: null, sel: null, booked: null, revealed: false,
+  items: [["Reisepass / Ausweis", 1], ["Sonnencreme", 1], ["Badesachen", 1], ["Bootsschuhe · Katamaran", 0], ["Ladekabel & Adapter", 0], ["Reiseapotheke", 0]],
+  insured: false,
+  ex: [["Katamaran-Tour", "M", 390], ["Strandbar", "F", 324], ["Mietwagen", "A", 240], ["Abendessen Palma", "V", 186], ["Supermarkt", "S", 96]],
+  tr: [], alt: null, altSel: 0, payer: "Du",
+});
+let S = fresh();
+
+const score = t => { const p = t.v[0] + (S.plus === t.id ? 1 : 0), m = t.v[1] + (S.minus === t.id ? 1 : 0); return { p, m, s: p - m }; };
+const fav = () => [...TRIPS].sort((a, b) => score(b).s - score(a).s || score(b).p - score(a).p)[0];
+const selTrip = () => TRIPS.find(t => t.id === S.sel) || fav();
+const trip = () => TRIPS.find(t => t.id === S.booked) || TRIPS[0];
+function balances() {
+  const b = Object.fromEntries(PEOPLE.map(p => [p[0], 0]));
+  const tot = S.ex.reduce((a, e) => a + e[2], 0), share = tot / PEOPLE.length;
+  S.ex.forEach(e => b[e[1]] += e[2]);
+  for (const k in b) b[k] -= share;
+  S.tr.forEach(([f, t, a]) => { b[f] += a; b[t] -= a; });
+  return { b, tot, share };
+}
+function myDebts() {
+  const { b } = balances();
+  const cred = Object.entries(b).filter(([, v]) => v > 0.005).sort((x, y) => y[1] - x[1]).map(x => [...x]);
+  const debt = Object.entries(b).filter(([, v]) => v < -0.005).sort((x, y) => x[1] - y[1]).map(x => [...x]);
+  const mine = [];
+  for (const d of debt) {
+    for (const c of cred) {
+      if (d[1] > -0.005) break;
+      if (c[1] < 0.005) continue;
+      const a = Math.min(-d[1], c[1]);
+      if (d[0] === "Du") mine.push([c[0], a]);
+      d[1] += a; c[1] -= a;
+    }
+  }
+  return { mine, me: b.Du };
+}
+const R = {};
+const back = (lbl = "Übersicht") => `<button class="bk" data-act="back">${ICONS.back}${lbl}</button>`;
+
+R.home = () => {
+  const done = S.items.filter(i => i[1]).length, d = myDebts();
+  const owe = d.mine.reduce((a, x) => a + x[1], 0);
+  const tiles = [
+    ["plan", "Trip planen", S.booked ? "Gebucht: " + trip().n : (S.plus && S.minus ? "Abstimmung fertig" : "Voting · Buchen"), "var(--lime)", "plane"],
+    ["blind", "Blindtrip", S.revealed ? "Ziel: Split" : "Ziel geheim", "ink", "help"],
+    ["pack", "Packliste", `${done} von 6 · ${S.insured ? "versichert" : "+ Versicherung"}`, "var(--blue)", "bag"],
+    ["money", "Ausgaben", owe > 0.005 ? "Du schuldest " + eur(owe) : "Alles ausgeglichen", "var(--org)", "wallet"],
+    ["status", "Live-Status", S.alt !== null ? "Plan aktualisiert" : "2 Warnungen", "var(--pink)", "flame"],
+    ["recap", "Recap", "Euer Wrapped", "var(--lav)", "spark"],
+  ];
+  return `<div class="body">
+    <p class="lab">Summer ’27 · 6 Freunde</p><h2>Euer Trip.</h2>
+    <div class="av">${PEOPLE.slice(1).map(p => `<i style="background:${p[1]}">${p[0]}</i>`).join("")}<div class="meta">900 € · 7 Tage<br>Juni 2027</div></div>
+    <div class="grid">${tiles.map(([id, t, s, c, i]) => `<button class="tile ${c === "ink" ? "ink" : ""}" style="${c === "ink" ? "" : "background:" + c}" data-act="go" data-to="${id}">${ic(i)}<span><b>${t}</b><small>${esc(s)}</small></span></button>`).join("")}</div>
+    <p class="hint">Prototyp · Beispieldaten</p></div>`;
+};
+
+R.plan = () => {
+  const sel = selTrip(), f = fav(), cast = (S.plus ? 1 : 0) + (S.minus ? 1 : 0);
+  return `<div class="body">
+    <div class="nb">${back()}</div>
+    <p class="lab">4 Trips im Budget · max. 900 € p. P.</p><h2>Eure Matches</h2>
+    <div class="vote"><span class="grow">Deine Stimmen:</span>
+      <span class="chip" style="background:${S.plus ? "var(--lime)" : "var(--app)"}">+ ${S.plus ? "vergeben" : "offen"}</span>
+      <span class="chip" style="background:${S.minus ? "var(--pink)" : "var(--app)"}">− ${S.minus ? "vergeben" : "offen"}</span></div>
+    ${TRIPS.map(t => { const sc = score(t); return `<div class="trip ${t.id === sel.id ? "sel" : ""}" data-act="sel" data-id="${t.id}" role="button" tabindex="0">
+      <img src="img/${t.id}.jpg" alt="${t.n}">
+      <span><b>${t.n}</b>${t.id === f.id ? '<span class="fav">Favorit</span>' : ""}<small>${t.a.join(" · ")}</small></span>
+      <span class="pr">${eur(t.p)}</span>
+      <span class="vb"><span class="sc">+${sc.p} −${sc.m} · Score ${sc.s > 0 ? "+" : ""}${sc.s}</span>
+        <button class="p ${S.plus === t.id ? "on" : ""}" data-act="vp" data-id="${t.id}" aria-label="Stimme dafür">${ICONS.plus}</button>
+        <button class="m ${S.minus === t.id ? "on" : ""}" data-act="vm" data-id="${t.id}" aria-label="Stimme dagegen">${ICONS.minus}</button></span>
+    </div>`; }).join("")}
+    <p class="hint">${10 + cast} von 12 Stimmen abgegeben${cast === 2 ? " · Abstimmung beendet" : ""}</p></div>
+    <div class="foot"><button class="cta" data-act="book">${sel.n} buchen · ${eur(sel.p)}</button></div>`;
+};
+
+R.booked = () => { const t = trip(); return `<div class="body">
+    <div class="nb">${back()}</div>
+    <div class="hero"><img src="img/${t.id}.jpg" alt="${t.n}"><div class="okc">${ICONS.tick}</div></div>
+    <h2 class="ctr" style="margin-bottom:2px">Gebucht.</h2><p class="ctr mut small" style="margin:0 0 16px">${t.n} · 7 Tage · Juni 2027</p>
+    <div class="list">${["Flug", "Unterkunft", "Transfer", t.a[0] + " · Tag 4"].map(r => `<div class="li"><span class="grow"><b>${r}</b></span>${ICONS.check}</div>`).join("")}</div>
+    <p class="hint">${eur(t.p)} pro Person · Reiseplan angelegt</p></div>
+    <div class="foot"><button class="cta" data-act="root">Zur Übersicht</button></div>`; };
+
+R.blind = () => S.revealed ? `<div class="body">
+    <div class="nb">${back()}</div>
+    <div class="rv"><p class="lab ctr">Euer Ziel</p><div class="big">SPLIT.</div><p class="ctr" style="margin:0;font-weight:600">Kroatien · 870 € p. P.</p>
+    <img class="rimg" src="img/split.jpg" alt="Altstadt von Split"><p class="ctr" style="font-weight:600">SUP · Hvar · Altstadt</p></div></div>
+    <div class="foot"><button class="cta lime" data-act="root">Zur Übersicht</button></div>` : `<div class="body">
+    <div class="nb">${back()}</div>
+    <p class="lab">Blindtrip</p><h2>SOMEWHERE.</h2>
+    <div class="q" id="q">?</div>
+    <div class="pills"><span style="background:var(--lime)">7 Tage</span><span style="background:var(--blue)">≤ 900 €</span><span style="background:var(--pink)">Ziel geheim</span></div>
+    <div class="dc"><p class="lab">Eure Packliste</p><b>Badesachen · Sonnencreme · leichte Jacke</b><p class="small" style="margin:6px 0 0;color:#a8a8a8">Abflug in 12 Tagen</p></div></div>
+    <div class="foot"><button class="cta lime" data-act="reveal">Ziel aufdecken</button></div>`;
+
+R.pack = () => { const done = S.items.filter(i => i[1]).length; return `<div class="body">
+    <div class="nb">${back()}</div>
+    <p class="lab">${trip().n} · 7 Tage</p><h2>Packliste</h2>
+    <p class="small" style="margin:0;font-weight:700">${done} von 6 erledigt</p><div class="prog"><i style="width:${done / 6 * 100}%"></i></div>
+    <div class="list">${S.items.map(([t, ok], k) => `<button class="li chk ${ok ? "done" : "off"}" data-act="tog" data-k="${k}">${ok ? ICONS.check : ICONS.open}<span class="grow">${esc(t)}</span></button>`).join("")}</div>
+    <div class="card" style="background:${S.insured ? "var(--lime)" : "var(--blue)"}">
+      <p class="lab">${S.insured ? "Versichert" : "Versicherung"}</p><b>Auslandskrankenversicherung</b>${ic(S.insured ? "check" : "shield")}
+      <div class="row2"><span>${S.insured ? 5 : 4} von 6 abgeschlossen</span>${S.insured ? "<b style='margin:0;font-size:14px'>Aktiv</b>" : '<button class="sm" data-act="ins">Abschließen</button>'}</div></div>
+    <p class="hint">Tippe auf Einträge zum Abhaken</p></div>`; };
+
+R.money = () => { const { tot, share } = balances(), d = myDebts(), owe = d.mine.reduce((a, x) => a + x[1], 0); return `<div class="body">
+    <div class="nb">${back()}<button class="nr" data-act="add">+ Ausgabe</button></div>
+    <p class="lab">Gruppenkasse · ${trip().n}</p><h2>Ausgaben</h2>
+    <div class="tot"><div><p class="lab" style="color:#151515;margin:0">Gesamt</p><div class="n">${eur(tot)}</div></div><b class="small">${eur(share)} pro Person</b></div>
+    <div class="list ex">${S.ex.slice().reverse().map(([t, w, a]) => `<div class="li"><span class="grow"><b>${esc(t)}</b><small>bezahlt von ${esc(w)}</small></span><b>${eur(a)}</b></div>`).join("")}</div>
+    <div class="bal"><p class="lab">Dein Saldo</p>${owe > 0.005 ? "Du schuldest " + d.mine.map(([p, a]) => `${p} ${eur(a)}`).join(" und ") + "." : d.me > 0.005 ? "Du bekommst noch " + eur(d.me) + "." : "Alles ausgeglichen."}</div></div>
+    <div class="foot"><button class="cta ${owe > 0.005 ? "" : "lime"}" data-act="settle" ${owe > 0.005 ? "" : "disabled"}>${owe > 0.005 ? "Ausgleichen · " + eur(owe) : "Ausgeglichen"}</button></div>`; };
+
+R.status = () => { const a = S.alt; const cards = [
+    ["Reisehinweis", "Waldbrand in der Region.", "Offizielle Hinweise prüfen.", "var(--pink)", "flame"],
+    ["Hitzewarnung", "Bis 38 °C am Mittwoch.", "Aktivitäten auf den Vormittag legen.", "var(--org)", "thermo"],
+    a === null ? ["Planänderung", "Wanderung abgesagt?", "Tippen: Alternativen ansehen", "var(--lav)", "swap", 1] : ["Übernommen", ALTS[a][0] + " statt Wanderung.", "Tag 3 · alle 6 informiert", "var(--lav)", "check"],
+    ["Bestätigt", "Katamaran-Tour · Tag 4", "6 Plätze zugesagt.", "var(--lime)", "check"]];
+  return `<div class="body"><div class="nb">${back()}</div>
+    <p class="lab">${trip().n} · live</p><h2>Live-Status</h2>
+    ${cards.map(([l, t, d, c, i, tap]) => `<${tap ? 'button data-act="alts"' : "div"} class="card ${tap ? "tap" : ""}" style="background:${c};display:block;width:100%;text-align:left"><p class="lab">${l}</p><b>${esc(t)}</b><span class="small">${esc(d)}</span>${ic(i)}</${tap ? "button" : "div"}>`).join("")}
+    <p class="hint">Push an alle 6 · Beispieldaten</p></div>`; };
+
+R.recap = () => `<div class="rec"><video id="vid" src="recap.mp4" poster="poster.jpg" playsinline loop preload="auto"></video>
+  <button class="x" data-act="back" aria-label="Schließen">${ICONS.close}</button>
+  <button class="snd" id="snd" data-act="snd">${ICONS.vol} Ton an</button></div>`;
+const app = document.getElementById("app"), scrn = document.getElementById("scrn"), dim = document.getElementById("dim"), sheet = document.getElementById("sheet"), toastEl = document.getElementById("toast");
+document.getElementById("sbi").innerHTML = ICONS.cell + ICONS.wifi + ICONS.batt;
+const DARK = new Set(["blind", "recap"]);
+let stack = [];
+
+function mk(name) {
+  const el = document.createElement("div");
+  el.className = "scr" + (DARK.has(name) ? " dark" : "");
+  el.dataset.name = name;
+  el.innerHTML = R[name]();
+  return el;
+}
+function bar() { scrn.classList.toggle("darkbar", DARK.has(stack[stack.length - 1].name)); }
+function refresh() {
+  for (const s of stack) {
+    if (s.name === "recap") continue;
+    const y = s.el.querySelector(".body")?.scrollTop || 0;
+    s.el.innerHTML = R[s.name]();
+    const b = s.el.querySelector(".body"); if (b) b.scrollTop = y;
+  }
+}
+function push(name, modal) {
+  const el = mk(name), prev = stack[stack.length - 1];
+  el.classList.add(modal ? "in-b" : "in-r");
+  app.appendChild(el);
+  stack.push({ name, el, modal });
+  el.getBoundingClientRect();
+  el.classList.remove("in-r", "in-b");
+  if (!modal && prev) prev.el.classList.add("under");
+  bar();
+  return el;
+}
+function pop() {
+  if (stack.length < 2) return;
+  const top = stack.pop(), under = stack[stack.length - 1];
+  top.el.querySelector("video")?.pause();
+  top.el.classList.add(top.modal ? "in-b" : "in-r");
+  under.el.classList.remove("under");
+  setTimeout(() => top.el.remove(), 450);
+  refresh(); bar();
+}
+function root() { while (stack.length > 2) stack.splice(1, 1)[0].el.remove(); pop(); }
+
+let tt;
+function toast(msg) {
+  toastEl.innerHTML = ICONS.check + "<span></span>"; toastEl.lastChild.textContent = msg;
+  toastEl.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove("on"), 2200);
+}
+function openSheet(html) { sheet.innerHTML = '<div class="grab"></div>' + html; sheet.classList.add("on"); dim.classList.add("on"); }
+function closeSheet() { sheet.classList.remove("on"); dim.classList.remove("on"); }
+
+const SH = {
+  alts: () => `<div class="sh"><h3>Alternativen</h3><button class="nr mut" data-act="close">Abbrechen</button></div>
+    <p class="small mut" style="margin:2px 0 6px">Tag 3 · Wanderung wegen Hitze abgesagt</p>
+    ${ALTS.map(([t, d, tag], k) => `<button class="opt ${S.altSel === k ? "sel" : ""}" data-act="altsel" data-k="${k}"><span class="rd"></span><span class="grow"><b>${t}</b><small>${d}</small></span>${tag ? `<span class="fav" style="margin:0">${tag}</span>` : ""}</button>`).join("")}
+    <button class="cta" style="margin-top:16px" data-act="adopt">${ALTS[S.altSel][0]} übernehmen</button>`,
+  ins: () => `<div class="sh"><h3>Versicherung</h3><button class="nr mut" data-act="close">Abbrechen</button></div>
+    <p style="margin:6px 0 0">Auslandskrankenversicherung für deinen Trip nach ${trip().n}, 7 Tage im Juni 2027.</p>
+    <div class="list" style="background:var(--app);margin-top:12px">${["Arztkosten im Ausland", "Rücktransport", "Gilt für die ganze Reise"].map(t => `<div class="li" style="border-color:#e3dccd">${ICONS.check}<span class="grow">${t}</span></div>`).join("")}</div>
+    <p class="small mut" style="margin:10px 0 0">Beispielangebot im Prototyp, kein echter Abschluss.</p>
+    <button class="cta" style="margin-top:14px" data-act="insok">Jetzt abschließen</button>`,
+  settle: () => { const d = myDebts(); const owe = d.mine.reduce((a, x) => a + x[1], 0); return `<div class="sh"><h3>Ausgleichen</h3><button class="nr mut" data-act="close">Abbrechen</button></div>
+    <div class="list" style="background:var(--app);margin-top:8px">${d.mine.map(([p, a]) => `<div class="li" style="border-color:#e3dccd"><span class="grow">An ${p}</span><b>${eur(a)}</b></div>`).join("")}</div>
+    <p class="small mut" style="margin:10px 0 0">Im Prototyp wird kein Geld bewegt.</p>
+    <button class="cta" style="margin-top:14px" data-act="settleok">${eur(owe)} senden</button>`; },
+  add: () => `<div class="sh"><h3>Neue Ausgabe</h3><button class="nr mut" data-act="close">Abbrechen</button></div>
+    <form id="exf"><label class="fld" for="ex-t">Wofür?<input id="ex-t" maxlength="28" placeholder="z. B. Eis am Strand" required></label>
+    <label class="fld" for="ex-a">Betrag in €<input id="ex-a" type="number" inputmode="decimal" min="0.5" step="0.01" placeholder="24,50" required></label>
+    <span class="fld">Bezahlt von<span class="payers">${PEOPLE.map(p => `<button type="button" class="${S.payer === p[0] ? "sel" : ""}" data-act="payer" data-p="${p[0]}">${p[0]}</button>`).join("")}</span></span>
+    <button class="cta" style="margin-top:16px" type="submit">Hinzufügen</button></form>`,
+};
+
+function act(a, t) {
+  switch (a) {
+    case "go": { const to = t.dataset.to, el = push(to, to === "recap"); if (to === "recap") playRecap(el); break; }
+    case "back": pop(); break;
+    case "root": root(); break;
+    case "sel": S.sel = t.dataset.id; refresh(); break;
+    case "vp": S.plus = S.plus === t.dataset.id ? null : t.dataset.id; if (S.minus === S.plus) S.minus = null; refresh(); break;
+    case "vm": S.minus = S.minus === t.dataset.id ? null : t.dataset.id; if (S.plus === S.minus) S.plus = null; refresh(); break;
+    case "book": S.booked = selTrip().id; push("booked"); refresh(); break;
+    case "reveal": { const q = document.getElementById("q"); t.disabled = true; q.classList.add("go"); setTimeout(() => { S.revealed = true; refresh(); }, 850); break; }
+    case "tog": { const k = +t.dataset.k; S.items[k][1] = S.items[k][1] ? 0 : 1; refresh(); if (S.items.every(i => i[1])) toast("Alles gepackt"); break; }
+    case "ins": openSheet(SH.ins()); break;
+    case "insok": S.insured = true; closeSheet(); refresh(); toast("Versicherung aktiv"); break;
+    case "settle": openSheet(SH.settle()); break;
+    case "settleok": { const d = myDebts(); d.mine.forEach(([p, x]) => S.tr.push(["Du", p, x])); closeSheet(); refresh(); toast("Ausgeglichen"); break; }
+    case "add": S.payer = "Du"; openSheet(SH.add()); document.getElementById("exf").addEventListener("submit", addEx); break;
+    case "payer": S.payer = t.dataset.p; sheet.querySelectorAll(".payers button").forEach(b => b.classList.toggle("sel", b.dataset.p === S.payer)); break;
+    case "alts": S.altSel = 0; openSheet(SH.alts()); break;
+    case "altsel": S.altSel = +t.dataset.k; sheet.innerHTML = '<div class="grab"></div>' + SH.alts(); break;
+    case "adopt": S.alt = S.altSel; closeSheet(); refresh(); toast("Alle 6 informiert"); break;
+    case "close": closeSheet(); break;
+    case "snd": { const v = document.getElementById("vid"); v.muted = false; v.play().catch(() => {}); t.classList.remove("on"); break; }
+  }
+}
+function addEx(e) {
+  e.preventDefault();
+  const tl = document.getElementById("ex-t").value.trim(), am = parseFloat(String(document.getElementById("ex-a").value).replace(",", "."));
+  if (!tl || !(am > 0)) return;
+  S.ex.push([tl, S.payer, Math.round(am * 100) / 100]); closeSheet(); refresh(); toast("Ausgabe hinzugefügt");
+}
+function playRecap(el) {
+  const v = el.querySelector("video"), snd = el.querySelector("#snd");
+  v.muted = false;
+  const p = v.play();
+  if (p) p.catch(() => { v.muted = true; v.play().catch(() => {}); snd.classList.add("on"); });
+  v.addEventListener("click", () => v.paused ? v.play() : v.pause());
+}
+
+scrn.addEventListener("click", e => {
+  const t = e.target.closest("[data-act]");
+  if (!t || (t.disabled)) return;
+  if (t.dataset.act === "sel" && e.target.closest("button")) return;
+  act(t.dataset.act, t);
+});
+scrn.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"]')) { e.preventDefault(); act(e.target.dataset.act, e.target); } });
+dim.addEventListener("click", closeSheet);
+document.getElementById("reset").addEventListener("click", () => { S = fresh(); closeSheet(); app.innerHTML = ""; stack = []; push("home"); });
+
+const dev = document.getElementById("dev"), phone = document.getElementById("phone");
+function fit() {
+  if (innerWidth <= 540) { dev.style.width = dev.style.height = ""; phone.style.transform = ""; return; }
+  const k = Math.min(1, (innerHeight - 40) / 844, (innerWidth - 40) / 390);
+  phone.style.transform = `scale(${k})`; dev.style.width = 390 * k + "px"; dev.style.height = 844 * k + "px";
+}
+const ro = new ResizeObserver(fit); ro.observe(document.body);
+fit();
+push("home");
+}
+</script>
+</body>
+</html>
